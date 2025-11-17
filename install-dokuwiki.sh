@@ -19,7 +19,7 @@ DOKUWIKI_DIR="/opt/dokuwiki"
 NGINX_CONF="/etc/nginx/sites-available/dokuwiki"
 NGINX_ENABLED="/etc/nginx/sites-enabled/dokuwiki"
 INFO_FILE="/root/dokuwiki-info.txt"
-PHP_VERSION="8.3"
+PHP_VERSION=""  # Sera détecté automatiquement
 INSTALL_MODE="new"
 
 # Fonction pour afficher les messages
@@ -33,6 +33,22 @@ log_warn() {
 
 log_error() {
     echo -e "${RED}[ERROR]${NC} $1"
+}
+
+# Fonction pour détecter la version PHP disponible
+detect_php_version() {
+    log_info "Détection de la version PHP disponible..."
+
+    # Chercher les versions PHP disponibles dans les dépôts (8.3, 8.4, etc.)
+    AVAILABLE_VERSIONS=$(apt-cache search --names-only '^php[0-9]\.[0-9]+-fpm$' | grep -oP 'php\K[0-9]\.[0-9]+' | sort -V | tail -n1)
+
+    if [ -z "$AVAILABLE_VERSIONS" ]; then
+        log_error "Aucune version de PHP trouvée dans les dépôts"
+        exit 1
+    fi
+
+    PHP_VERSION="$AVAILABLE_VERSIONS"
+    log_info "Version PHP détectée: $PHP_VERSION"
 }
 
 # Fonction pour détecter l'installation existante
@@ -103,7 +119,18 @@ install_php() {
         fi
     done
 
-    apt-get install -y "${PHP_PACKAGES[@]}" > /dev/null 2>&1
+    # Installer les packages avec gestion d'erreur améliorée
+    if ! apt-get install -y "${PHP_PACKAGES[@]}" > /dev/null 2>&1; then
+        log_error "Échec de l'installation des packages PHP"
+        log_error "Packages demandés: ${PHP_PACKAGES[*]}"
+        exit 1
+    fi
+
+    # Vérifier que PHP est bien installé
+    if ! command -v php > /dev/null 2>&1; then
+        log_error "PHP n'a pas été installé correctement"
+        exit 1
+    fi
 
     PHP_INSTALLED_VERSION=$(php -v | head -n1 | cut -d' ' -f2 | cut -d'.' -f1,2)
     log_info "PHP $PHP_INSTALLED_VERSION installé"
@@ -240,7 +267,7 @@ set_permissions() {
 configure_nginx() {
     log_info "Configuration de nginx..."
 
-    cat > "$NGINX_CONF" <<'EOF'
+    cat > "$NGINX_CONF" <<EOF
 server {
     listen 80;
     server_name _;
@@ -252,20 +279,20 @@ server {
     client_body_buffer_size 128k;
 
     location / {
-        try_files $uri $uri/ @dokuwiki;
+        try_files \$uri \$uri/ @dokuwiki;
     }
 
     location @dokuwiki {
-        rewrite ^/_media/(.*) /lib/exe/fetch.php?media=$1 last;
-        rewrite ^/_detail/(.*) /lib/exe/detail.php?media=$1 last;
-        rewrite ^/_export/([^/]+)/(.*) /doku.php?do=export_$1&id=$2 last;
-        rewrite ^/(.*) /doku.php?id=$1&$args last;
+        rewrite ^/_media/(.*) /lib/exe/fetch.php?media=\$1 last;
+        rewrite ^/_detail/(.*) /lib/exe/detail.php?media=\$1 last;
+        rewrite ^/_export/([^/]+)/(.*) /doku.php?do=export_\$1&id=\$2 last;
+        rewrite ^/(.*) /doku.php?id=\$1&\$args last;
     }
 
-    location ~ \.php$ {
+    location ~ \.php\$ {
         include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/var/run/php/php${PHP_VERSION}-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
         include fastcgi_params;
     }
 
@@ -450,6 +477,7 @@ main() {
 
     detect_existing_installation
     update_system
+    detect_php_version
     install_nginx
     install_php
     get_latest_dokuwiki_version

@@ -6,7 +6,7 @@ Script d'installation automatique de DokuWiki avec nginx et PHP 8.3 sur Debian 1
 
 - Installation automatique de DokuWiki (dernière version stable)
 - nginx (dernière version des dépôts Debian)
-- PHP 8.3 avec toutes les extensions nécessaires
+- PHP 8.3/8.4 (détection automatique) avec toutes les extensions nécessaires
 - Support de la mise à jour automatique
 - Sauvegarde automatique lors des mises à jour
 - Configuration nginx optimisée
@@ -45,18 +45,18 @@ Le script installe DokuWiki avec les paramètres suivants :
 
 - **Répertoire d'installation** : `/opt/dokuwiki`
 - **Port HTTP** : 80
-- **Version PHP** : 8.3
+- **Version PHP** : Détection automatique (8.3 ou 8.4 selon disponibilité)
 - **Fichier d'informations** : `/root/dokuwiki-info.txt`
 
 ### Extensions PHP installées
 
-- php8.3-fpm (FastCGI Process Manager)
-- php8.3-xml (Support XML)
-- php8.3-gd (Support images)
-- php8.3-mbstring (Support multi-byte strings)
-- php8.3-curl (Support cURL)
-- php8.3-zip (Support ZIP)
-- php8.3-intl (Support internationalisation)
+- php-fpm (FastCGI Process Manager)
+- php-xml (Support XML)
+- php-gd (Support images)
+- php-mbstring (Support multi-byte strings)
+- php-curl (Support cURL)
+- php-zip (Support ZIP)
+- php-intl (Support internationalisation)
 
 ## Première utilisation
 
@@ -120,14 +120,14 @@ Cette sauvegarde contient :
 # Redémarrer nginx
 sudo systemctl restart nginx
 
-# Redémarrer PHP-FPM
-sudo systemctl restart php8.3-fpm
+# Redémarrer PHP-FPM (remplacer X.X par votre version)
+sudo systemctl restart phpX.X-fpm
 
 # Vérifier le statut de nginx
 sudo systemctl status nginx
 
-# Vérifier le statut de PHP-FPM
-sudo systemctl status php8.3-fpm
+# Vérifier le statut de PHP-FPM (remplacer X.X par votre version)
+sudo systemctl status phpX.X-fpm
 ```
 
 ### Logs
@@ -139,8 +139,8 @@ sudo tail -f /var/log/nginx/error.log
 # Logs nginx (accès)
 sudo tail -f /var/log/nginx/access.log
 
-# Logs PHP-FPM
-sudo tail -f /var/log/php8.3-fpm.log
+# Logs PHP-FPM (remplacer X.X par votre version)
+sudo tail -f /var/log/phpX.X-fpm.log
 ```
 
 ### Permissions
@@ -226,8 +226,8 @@ La configuration nginx empêche l'accès direct à :
 # Vérifier que nginx est actif
 sudo systemctl status nginx
 
-# Vérifier que PHP-FPM est actif
-sudo systemctl status php8.3-fpm
+# Vérifier que PHP-FPM est actif (remplacer X.X par votre version)
+sudo systemctl status phpX.X-fpm
 
 # Vérifier les logs
 sudo tail -f /var/log/nginx/error.log
@@ -236,11 +236,11 @@ sudo tail -f /var/log/nginx/error.log
 ### Erreur 502 Bad Gateway
 
 ```bash
-# Redémarrer PHP-FPM
-sudo systemctl restart php8.3-fpm
+# Redémarrer PHP-FPM (remplacer X.X par votre version)
+sudo systemctl restart phpX.X-fpm
 
-# Vérifier que le socket PHP existe
-ls -la /var/run/php/php8.3-fpm.sock
+# Vérifier que le socket PHP existe (remplacer X.X par votre version)
+ls -la /var/run/php/phpX.X-fpm.sock
 ```
 
 ### Problèmes de permissions
@@ -256,11 +256,11 @@ sudo chmod -R 775 /opt/dokuwiki/conf
 ### Upload de fichiers échoue
 
 ```bash
-# Vérifier les limites PHP
-grep -E '(upload_max_filesize|post_max_size)' /etc/php/8.3/fpm/php.ini
+# Vérifier les limites PHP (remplacer X.X par votre version)
+grep -E '(upload_max_filesize|post_max_size)' /etc/php/X.X/fpm/php.ini
 
-# Augmenter si nécessaire et redémarrer PHP-FPM
-sudo systemctl restart php8.3-fpm
+# Augmenter si nécessaire et redémarrer PHP-FPM (remplacer X.X par votre version)
+sudo systemctl restart phpX.X-fpm
 ```
 
 ## Désinstallation
@@ -268,8 +268,8 @@ sudo systemctl restart php8.3-fpm
 Pour désinstaller complètement DokuWiki :
 
 ```bash
-# Arrêter les services
-sudo systemctl stop nginx php8.3-fpm
+# Arrêter les services (remplacer X.X par votre version PHP)
+sudo systemctl stop nginx phpX.X-fpm
 
 # Supprimer DokuWiki
 sudo rm -rf /opt/dokuwiki
@@ -278,8 +278,8 @@ sudo rm -rf /opt/dokuwiki
 sudo rm /etc/nginx/sites-available/dokuwiki
 sudo rm /etc/nginx/sites-enabled/dokuwiki
 
-# Optionnel : désinstaller nginx et PHP
-sudo apt-get remove --purge nginx php8.3-*
+# Optionnel : désinstaller nginx et PHP (remplacer X.X par votre version)
+sudo apt-get remove --purge nginx phpX.X-*
 
 # Nettoyer
 sudo apt-get autoremove
